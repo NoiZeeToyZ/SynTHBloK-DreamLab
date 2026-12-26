@@ -2,7 +2,7 @@ static void drawBackdropFace(NVGcontext* vg, float W, float H, bool joinedLeft, 
     float mm = mm2px(1.f), jx = joinedLeft ? -1.5f : 0.f, jw = W + (joinedLeft ? 1.5f : 0.f);
     nvgBeginPath(vg); nvgRect(vg, 0, 0, W, H); nvgFillColorRaw(vg, nztFace(nvgRGB(0x11, 0x11, 0x11), nvgRGB(0x2b, 0x2b, 0x2b))); nvgFill(vg);
     nvgBeginPath(vg); nvgRect(vg, 0, 0, W, H);
-    nvgFillPaint(vg, nvgLinearGradient(vg, 0, 0, 0, H, nvgRGBA(255, 255, 255, 9), nvgRGBA(0, 0, 0, 41))); nvgFill(vg);
+    if (!nztLightNow()) { nvgFillPaint(vg, nvgLinearGradient(vg, 0, 0, 0, H, nvgRGBA(255, 255, 255, 9), nvgRGBA(0, 0, 0, 41))); nvgFill(vg); }
     if (joinedLeft) {
         nvgBeginPath(vg); nvgRect(vg, -1.5f, 0.f, 1.5f, 7 * mm - 0.15f * mm);
         nvgFillPaint(vg, nvgLinearGradient(vg, 0, 0, 0, H, nztFace(nvgRGB(0x14, 0x14, 0x14), nvgRGB(0x2d, 0x2d, 0x2d)), nztFace(nvgRGB(0x0e, 0x0e, 0x0e), nvgRGB(0x24, 0x24, 0x24)))); nvgFill(vg);
@@ -12,8 +12,6 @@ static void drawBackdropFace(NVGcontext* vg, float W, float H, bool joinedLeft, 
         nvgBeginPath(vg); nvgRect(vg, -1.5f, 7 * mm + 0.15f * mm, 1.5f, H - 7 * mm - 0.15f * mm - 1.f);
         nvgFillPaint(vg, nvgLinearGradient(vg, 0, 0, 0, H, nztFace(nvgRGB(0x14, 0x14, 0x14), nvgRGB(0x2d, 0x2d, 0x2d)), nztFace(nvgRGB(0x0e, 0x0e, 0x0e), nvgRGB(0x24, 0x24, 0x24)))); nvgFill(vg);
     }
-    nvgBeginPath(vg); nvgRoundedRect(vg, 2.5f * mm, 9 * mm, W - 5 * mm, 113.9f * mm, 1.2f * mm);
-    nvgFillColor(vg, nvgRGB(0x16, 0x16, 0x16)); nvgFill(vg);
 
     nztHeaderTitleAt(vg, W, name, desc, true);
     drawNztFooter(vg, W);
@@ -272,10 +270,28 @@ struct DreamLab : widget::Widget {
         NVGpaint p = nvgImagePattern(vg, r.pos.x, r.pos.y, r.size.x, r.size.y, 0.f, img, 1.f);
         nvgBeginPath(vg); nvgRoundedRect(vg, r.pos.x, r.pos.y, r.size.x, r.size.y, rad); nvgFillPaint(vg, p); nvgFill(vg);
     }
-    void oledBox(NVGcontext* vg, Rect r) {
-        float mm = mm2px(1.f);
-        nvgBeginPath(vg); nvgRoundedRect(vg, r.pos.x, r.pos.y, r.size.x, r.size.y, 1.2f * mm);
-        nvgFillColorRaw(vg, nztLightNow() ? nvgRGB(0x5a, 0x58, 0x56) : nvgRGB(0x08, 0x08, 0x08)); nvgFill(vg);
+    bool litFace = false;
+    NVGcolor face(NVGcolor c) const { return litFace ? nztLightColor(c) : c; }
+    void section(NVGcontext* vg, float x, float w) {
+        const float mm = mm2px(1.f), y = 8.4f * mm, h = 114.5f * mm;
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, x, y, w, h, 1.2f * mm);
+        if (litFace) nvgFillColorRaw(vg, nvgRGB(0xe0, 0xdd, 0xd8));
+        else nvgFillPaint(vg, nvgLinearGradient(vg, 0.f, y, 0.f, y + h, nvgRGBA(0x1d, 0x1d, 0x1d, 230), nvgRGBA(0x15, 0x15, 0x15, 230)));
+        nvgFill(vg);
+    }
+    void glass(NVGcontext* vg, Rect r) {
+        fsHole(vg, r.pos.x, r.pos.y, r.size.x, r.size.y, 2.f);
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, r.pos.x, r.pos.y, r.size.x, r.size.y, 2.f);
+        nvgFillColorRaw(vg, nvgRGB(0x08, 0x08, 0x08));
+        nvgFill(vg);
+    }
+    void sunk(NVGcontext* vg, Rect r) {
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, r.pos.x, r.pos.y, r.size.x, r.size.y, 2.f);
+        nvgFillPaint(vg, nvgBoxGradient(vg, r.pos.x + 0.5f, r.pos.y + 1.8f, r.size.x - 1.f, r.size.y + 2.f, 2.f, 3.f, nvgRGBAf(0.f, 0.f, 0.f, 0.f), nvgRGBAf(0.f, 0.f, 0.f, 0.8f)));
+        nvgFill(vg);
     }
     NVGcolor col(dream::RGB c) { return nvgRGB((int) clamp(c.r, 0.f, 255.f), (int) clamp(c.g, 0.f, 255.f), (int) clamp(c.b, 0.f, 255.f)); }
 
@@ -304,14 +320,15 @@ struct DreamLab : widget::Widget {
     }
     void key(NVGcontext* vg, Rect r, const std::string& t, bool on, float size) { keyBox(vg, r, on); keyText(vg, r, t, on, size); }
 
-    void contourKey(NVGcontext* vg, Rect r, const std::string& t, bool on, float size) {
-        bool hot = r.contains(hoverPos);
-        float rad = std::min(6.f, r.size.y * 0.22f);
-
-        nvgBeginPath(vg); nvgRoundedRect(vg, r.pos.x, r.pos.y, r.size.x, r.size.y, rad);
-        nvgFillColor(vg, on ? oled::shift(nvgRGB(0xff, 0x7a, 0x00)) : hot ? nvgRGB(0x36, 0x36, 0x3a) : nvgRGB(0x2a, 0x2a, 0x2d));
-        nvgFill(vg);
-        keyText(vg, r, t, on, size);
+    FsKey softDream, softDrop;
+    void contourKey(NVGcontext* vg, Rect r, const std::string& t, bool on, float size, FsKey& k) {
+        bool over = r.contains(hoverPos);
+        k.run(NULL, on ? 1.f : 0.f, over && nztsoft::Key::held(this));
+        nvgSave(vg);
+        nvgTranslate(vg, r.pos.x, r.pos.y);
+        k.paint(vg, r.size, FsKey::off(kFsGrey), oled::shift(nvgRGB(0xff, 0x7a, 0x00)), 2.4f);
+        nvgRestore(vg);
+        keyText(vg, Rect(r.pos.plus(Vec(0.f, k.dip())), r.size), t, on, size);
     }
 
     void draw(const DrawArgs& args) override {
@@ -319,22 +336,23 @@ struct DreamLab : widget::Widget {
         NVGcontext* vg = args.vg;
         if (vgUsed && vgUsed != vg) { for (Pic& p : pics) p.nvg = -1; dreamImg = -1; }
         vgUsed = vg;
-        const NVGcolor DIM = nvgRGB(0x9a, 0x9a, 0x9a), AMBER = nvgRGB(0xd6, 0xd6, 0xd6);
+        const NVGcolor DIM = nvgRGB(0x9a, 0x9a, 0x9a), AMBER = nvgRGB(0xd6, 0xd6, 0xd6), INK = nvgRGB(0xe6, 0xe6, 0xe6);
         float mm = mm2px(1.f);
         drawBackdropFace(vg, PW, PH, joinedLeft, "DREAM LAB", "BACKGROUND GENERATOR");
         if (!mod()) text(vg, PW - mm2px(11.5f), mm2px(4.f), 7.5f, DIM, "NO BACKDROP", NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
         bool working = job && !job->done, dropping = keep && !keep->done;
+        litFace = nztLightNow();
         NztKeepDark nztKeepDark;
 
         Rect L(4.2f * mm, 11.2f * mm, LABW - 8.4f * mm, 110.6f * mm);
-        oledBox(vg, L);
+        section(vg, 2.5f * mm, LABW - 2.5f * mm - 2.7f * mm);
         const float M = 3.33f * mm;
         float x = L.pos.x + M, y0 = L.pos.y, iw = L.size.x - 2 * M;
         const float BW = 90.f, BH = 54.f, GAP = 9.f, by = y0 + M;
 
         rView = Rect(x, by, BW, BH);
         rRemove = Rect(-100, -100, 0, 0);
-        rectRaw(vg, rView, nztLightNow() ? nvgRGB(0x2e, 0x2c, 0x2a) : nvgRGB(0x03, 0x03, 0x03), 0.f);
+        glass(vg, rView);
         if (!pics.empty()) {
             Pic& p = pics[0];
             if (p.nvg < 0) p.nvg = nvgCreateImageRGBA(vg, p.tw, p.th, 0, p.thumb.data());
@@ -345,16 +363,17 @@ struct DreamLab : widget::Widget {
             key(vg, rRemove, "\xc3\x97", false, 9.f);
         }
         else {
-            text(vg, rView.pos.x + BW / 2, rView.pos.y + BH / 2 - 6, 14, DIM, "+", NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+            text(vg, rView.pos.x + BW / 2, rView.pos.y + BH / 2 - 6, 14, INK, "+", NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
             nvgTextLetterSpacing(vg, 0.4f);
-            text(vg, rView.pos.x + BW / 2, rView.pos.y + BH / 2 + 10, 6.5f, DIM, "DROP IMAGE HERE", NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+            text(vg, rView.pos.x + BW / 2, rView.pos.y + BH / 2 + 10, 6.5f, INK, "DROP IMAGE HERE", NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
             nvgTextLetterSpacing(vg, 0.f);
         }
+        sunk(vg, rView);
 
         float cx0 = x + BW + GAP;
         {
             Rect box(cx0, by, BW, BH); rPal = box;
-            rectRaw(vg, box, nztLightNow() ? nvgRGB(0x2e, 0x2c, 0x2a) : nvgRGB(0x03, 0x03, 0x03), 0.f);
+            glass(vg, box);
             const int AC = 8, AR = (dream::WIDE + AC - 1) / AC; float gap = 1.f, pad = 3.f;
             float sw = (BW - 2 * pad - (AC - 1) * gap) / AC, sh = (BH - 2 * pad - (AR - 1) * gap) / AR;
             const dream::RGB* cs = allCols(); int n = allN();
@@ -365,6 +384,7 @@ struct DreamLab : widget::Widget {
                 dream::RGB c = cs[i]; float k = on ? 1.f : 0.22f;
                 rect(vg, r, col(dream::rgb(c.r * k, c.g * k, c.b * k)), 0.f);
             }
+            sunk(vg, box);
             bool hot = rPal.contains(hoverPos);
 
             {
@@ -389,15 +409,16 @@ struct DreamLab : widget::Widget {
         int mk = 0;
         auto meter = [&](const char* name, float v, Rect* hit) {
             float ve = eff(v, mk), dv = cvAdd[mk]; mk++;
-            text(vg, bx0, y + 3.5f, 6.5f, DIM, name);
+            text(vg, bx0, y + 3.5f, 6.5f, face(DIM), name);
             Rect track(bx0 + 48, y, bw - 48 - 26, 7);
-            rect(vg, track, nvgRGB(0x14, 0x14, 0x14), 0.f);
-            nvgBeginPath(vg); nvgRect(vg, track.pos.x, track.pos.y, std::max(3.f, track.size.x * clamp(v, 0.f, 1.f)), 7); nvgFillColor(vg, oled::shift(nvgRGB(0xff, 0x7a, 0x00))); nvgFill(vg);
+            fsHole(vg, track.pos.x, track.pos.y, track.size.x, track.size.y, 1.4f);
+            rect(vg, track, nvgRGB(0x15, 0x15, 0x15), 1.4f);
+            nvgBeginPath(vg); nvgRoundedRect(vg, track.pos.x + 1.f, track.pos.y + 1.f, std::max(3.f, (track.size.x - 2.f) * clamp(v, 0.f, 1.f)), 5.f, 0.7f); nvgFillColor(vg, oled::shift(nvgRGB(0xff, 0x7a, 0x00))); nvgFill(vg);
             if (std::fabs(dv) > 0.005f) {
                 float tx = track.pos.x + track.size.x * ve;
                 nvgBeginPath(vg); nvgRect(vg, tx - 1.f, track.pos.y - 1.5f, 2.f, track.size.y + 3.f); nvgFillColor(vg, nvgRGB(0xff, 0xff, 0xff)); nvgFill(vg);
             }
-            text(vg, track.pos.x + track.size.x + 4, y + 3.5f, 7.5f, DIM, string::f("%d%%", (int) std::lround(clamp(ve, 0.f, 1.f) * 100)));
+            text(vg, track.pos.x + track.size.x + 4, y + 3.5f, 7.5f, face(DIM), string::f("%d%%", (int) std::lround(clamp(ve, 0.f, 1.f) * 100)));
             if (hit) *hit = Rect(track.pos.x, track.pos.y - 2, track.size.x, 11);
             y += 11.4f;
         };
@@ -418,7 +439,7 @@ struct DreamLab : widget::Widget {
         float vt = by + BH + M, vw = iw, vh = vw / 1.6f, vb = vt + vh;
         float keyY = vb + M, keyH = y0 + L.size.y - M - keyY;
         rDreamView = Rect(x + (iw - vw) / 2, vt, vw, vh);
-        rectRaw(vg, rDreamView, nztLightNow() ? nvgRGB(0x2e, 0x2c, 0x2a) : nvgRGB(0x03, 0x03, 0x03), 0.f);
+        glass(vg, rDreamView);
         if (haveDream && dreamImg >= 0) image(vg, dreamImg, rDreamView, 0.f);
         else {
             std::string bp = rackBgPath();
@@ -429,6 +450,7 @@ struct DreamLab : widget::Widget {
             }
             if (bgImg >= 0) image(vg, bgImg, rDreamView, 0.f);
         }
+        sunk(vg, rDreamView);
         if (working) {
             rect(vg, rDreamView, nvgRGBA(0, 0, 0, 120), 0.f);
             text(vg, rDreamView.pos.x + vw / 2, vt + vh / 2, 10, AMBER, "DREAMING...", NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
@@ -441,25 +463,25 @@ struct DreamLab : widget::Widget {
 
         float kw = (iw - M) / 2;
         rDream = Rect(x, keyY, kw, keyH);
-        contourKey(vg, rDream, working ? "DREAMING..." : "DREAM", working, 14.f);
+        contourKey(vg, rDream, working ? "DREAMING..." : "DREAM", working, 14.f, softDream);
         rDrop = Rect(x + kw + M, keyY, kw, keyH);
-        contourKey(vg, rDrop, dropping ? "DROPPING..." : "DROP IT", dropping, 14.f);
+        contourKey(vg, rDrop, dropping ? "DROPPING..." : "DROP IT", dropping, 14.f, softDrop);
 
         {
             Rect C(cvCardX(), 11.2f * mm, cvCardW(), 110.6f * mm);
-            oledBox(vg, C);
+            section(vg, LABW - 1.3f * mm, PW - LABW - 1.2f * mm);
             nvgTextLetterSpacing(vg, 0.6f);
-            text(vg, cvJackX(), C.pos.y + 3.2f * mm, 6.f, AMBER, "IN", NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-            text(vg, cvTrimX(), C.pos.y + 3.2f * mm, 6.f, AMBER, "TRIM", NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+            text(vg, cvJackX(), C.pos.y + 3.2f * mm, 6.f, face(AMBER), "IN", NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+            text(vg, cvTrimX(), C.pos.y + 3.2f * mm, 6.f, face(AMBER), "TRIM", NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
             nvgTextLetterSpacing(vg, 0.3f);
-            for (int i = 0; i < 13; i++) text(vg, C.pos.x + 2.4f * mm, cvRowY(i), 6.2f, nvgRGB(0xbb, 0xbb, 0xbb), cvName(i));
+            for (int i = 0; i < 13; i++) text(vg, C.pos.x + 2.4f * mm, cvRowY(i), 6.2f, face(nvgRGB(0xbb, 0xbb, 0xbb)), cvName(i));
             nvgTextLetterSpacing(vg, 0.f);
             for (int g : {2, 7}) {
                 float ry = (cvRowY(g - 1) + cvRowY(g)) * 0.5f;
-                nvgBeginPath(vg); nvgRect(vg, C.pos.x + 2.4f * mm, ry - 0.12f * mm, C.size.x - 4.8f * mm, 0.25f * mm); nvgFillColor(vg, nvgRGB(0x55, 0x55, 0x55)); nvgFill(vg);
+                nvgBeginPath(vg); nvgRect(vg, C.pos.x + 2.4f * mm, ry - 0.12f * mm, C.size.x - 4.8f * mm, 0.25f * mm); nvgFillColor(vg, face(nvgRGB(0x55, 0x55, 0x55))); nvgFill(vg);
             }
         }
-        if (!haveDream) { nvgBeginPath(vg); nvgRoundedRect(vg, rDrop.pos.x, rDrop.pos.y, rDrop.size.x, rDrop.size.y, std::min(6.f, rDrop.size.y * 0.22f)); nvgFillColor(vg, nvgRGBA(7, 7, 7, 140)); nvgFill(vg); }
+        if (!haveDream) { nvgBeginPath(vg); nvgRoundedRect(vg, rDrop.pos.x, rDrop.pos.y, rDrop.size.x, rDrop.size.y, 2.4f); nvgFillColor(vg, nvgRGBA(7, 7, 7, 140)); nvgFill(vg); }
     }
 
     int control(Vec p) {
